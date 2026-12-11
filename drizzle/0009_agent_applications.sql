@@ -1,0 +1,1 @@
+CREATE TABLE `agent_applications` (`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL, `name` text DEFAULT '' NOT NULL, `country` text DEFAULT '' NOT NULL, `email` text DEFAULT '' NOT NULL, `message` text NOT NULL, `status` text DEFAULT 'new' NOT NULL, `created_at` integer NOT NULL);

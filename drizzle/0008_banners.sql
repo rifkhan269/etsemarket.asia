@@ -1,0 +1,1 @@
+CREATE TABLE `banners` (`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL, `name` text DEFAULT '' NOT NULL, `link` text NOT NULL, `image_key` text DEFAULT '' NOT NULL, `status` text DEFAULT 'pending' NOT NULL, `expires_at` integer, `created_at` integer NOT NULL);

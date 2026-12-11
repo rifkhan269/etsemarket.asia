@@ -1,0 +1,1 @@
+{"engines":{"bun":">=1.1"},"name":"etsemarket-asia-light","private":true,"scripts":{"start":"bun run server.js"},"type":"module","version":"3.0.0"}
