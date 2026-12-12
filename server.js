@@ -9211,6 +9211,15 @@ function roundNice(n) {
 // (infoetsemarket.asia@gmail.com) AND saved in the admin panel under
 // Agent Applications. Mail is configured ONLY with environment variables
 // on the server:
+//
+//   BREVO_API_KEY  API key from Brevo (SMTP & API -> API Keys). When set,
+//                  mail is sent through Brevo's transactional-email REST
+//                  API over plain HTTPS (port 443). This is the delivery
+//                  method for hosts that block outbound SMTP (Render's
+//                  Free plan blocks ports 25/465/587, so Gmail SMTP
+//                  cannot connect from there).
+//   BREVO_SENDER   Verified Brevo sender, e.g. infoetsemarket.asia@gmail.com
+//                  (default: MAIL_FROM or MAIL_SMTP_USER)
 //   MAIL_SMTP_HOST  SMTP server (default: smtp.gmail.com)
 //   MAIL_SMTP_PORT  SMTP port with implicit TLS (default: 465)
 //   MAIL_SMTP_USER  SMTP username, e.g. infoetsemarket.asia@gmail.com
@@ -9221,7 +9230,9 @@ function roundNice(n) {
 //                   (default: infoetsemarket.asia@gmail.com)
 //   MAIL_SMTP_CA_FILE  Optional PEM CA bundle (only if the SMTP server
 //                   uses a private/self-signed certificate)
-// Until MAIL_SMTP_USER and MAIL_SMTP_PASS are set, no email is attempted
+// Brevo is tried first when BREVO_API_KEY is set; SMTP is the fallback
+// (it works on hosts that do not block SMTP, e.g. a VPS or a paid plan).
+// Until either transport is configured, no email is attempted
 // and the application is still saved in the admin panel — an application
 // is never lost because email is not configured or sending fails.
 var AGENT_APPLICATION_EMAIL = process.env.AGENT_APPLICATION_EMAIL || "infoetsemarket.asia@gmail.com";
@@ -9309,23 +9320,62 @@ async function sendMailSmtp({ to, subject, text }) {
     try { socket.end(); } catch {}
   }
 }
+// ---- Brevo transactional email over HTTPS (v3.7) ----
+// Same delivery as sendMailSmtp, but through Brevo's REST API instead of
+// a raw SMTP socket, so it works from hosts that block SMTP ports
+// (Render Free). The sender address must be verified in Brevo
+// (Settings -> Senders); the free plan includes 300 emails/day.
+async function sendViaBrevoApi({ to, subject, text, replyTo }) {
+  const apiKey = process.env.BREVO_API_KEY || "";
+  if (!apiKey) return { sent: false, reason: "brevo-not-configured" };
+  const senderEmail = process.env.BREVO_SENDER || process.env.MAIL_FROM || process.env.MAIL_SMTP_USER || "infoetsemarket.asia@gmail.com";
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": apiKey, "Content-Type": "application/json", Accept: "application/json" },
+    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({
+      sender: { email: senderEmail, name: "EtseMarket.Asia" },
+      to: [{ email: to }],
+      replyTo: { email: replyTo || senderEmail },
+      subject,
+      textContent: text
+    })
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error("Brevo API error " + res.status + ": " + body.slice(0, 200));
+  }
+  return { sent: true };
+}
 async function sendAgentApplicationEmail(app) {
+  const mail = {
+    to: AGENT_APPLICATION_EMAIL,
+    subject: "New Agent Application — " + app.country + " — " + app.name,
+    text: [
+      "A new agent application was submitted on EtseMarket.Asia.",
+      "",
+      "Name: " + app.name,
+      "Country: " + app.country,
+      "Email: " + app.email,
+      "Message: " + app.message,
+      "",
+      "This application is also saved in the admin panel under Agent Applications.",
+      "Reply to the applicant by email: " + app.email
+    ].join("\n"),
+    replyTo: app.email
+  };
   try {
-    const result = await sendMailSmtp({
-      to: AGENT_APPLICATION_EMAIL,
-      subject: "New Agent Application — " + app.country + " — " + app.name,
-      text: [
-        "A new agent application was submitted on EtseMarket.Asia.",
-        "",
-        "Name: " + app.name,
-        "Country: " + app.country,
-        "Email: " + app.email,
-        "Message: " + app.message,
-        "",
-        "This application is also saved in the admin panel under Agent Applications.",
-        "Reply to the applicant by email: " + app.email
-      ].join("\n")
-    });
+    let result;
+    if (process.env.BREVO_API_KEY) {
+      try {
+        result = await sendViaBrevoApi(mail);
+      } catch (brevoErr) {
+        console.error("[agent-email] Brevo failed, trying SMTP:", brevoErr?.message || brevoErr);
+        result = await sendMailSmtp(mail);
+      }
+    } else {
+      result = await sendMailSmtp(mail);
+    }
     if (!result.sent) console.log("[agent-email] skipped (" + (result.reason || "unknown") + ") — application saved in admin panel.");
     else console.log("[agent-email] sent to " + AGENT_APPLICATION_EMAIL);
   } catch (e) {
