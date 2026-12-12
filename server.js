@@ -10651,7 +10651,7 @@ var server = Bun.serve({
       return new Response(Bun.file(filePath), {
         headers: {
           "content-type": contentTypeFor(filePath),
-          "cache-control": filePath.endsWith("index.html") ? "no-cache" : "public, max-age=31536000, immutable"
+          "cache-control": filePath.endsWith("index.html") ? "no-cache" : "public, max-age=3600"
         }
       });
     }
