@@ -9601,7 +9601,7 @@ var Actions = {
     }
   }),
   postAd: defineAction({
-    description: "Submits a seller's own ad AND their ID copy (NIC / Passport) with ID number and email for admin verification. The seller may optionally attach up to 3 of their own product photos, which are shown on the ad; with no photos the ad uses the category photo style instead. No payment options, bank details or wallet addresses are shown on the site: the ad fee is arranged entirely on WhatsApp \u2014 the seller contacts EtseMarket.Asia on WhatsApp for the payment details and sends the payment proof there. Plans: Single Ad Rs. 600 / 1 Month, Membership Ads Rs. 1,500 / 3 Months. Every ad carries an expiry date and auto-deletes when its date ends. The seller's ID copy, ID number and email are admin-only and never shown publicly. The ad is saved as Pending Review and goes public only after the admin verifies the ID and confirms the fee payment received on WhatsApp. Sellers blocked after a proven scam complaint (by phone, email or ID number) are rejected.",
+    description: "Submits a seller's own ad AND their ID copy (NIC / Passport) with ID number and email for admin verification. The seller may optionally attach up to 3 of their own product photos, which are shown on the ad; with no photos the ad uses the category photo style instead. No payment options, bank details or wallet addresses are shown on the site: the ad fee is arranged entirely on WhatsApp \u2014 the seller contacts EtseMarket.Asia on WhatsApp for the payment details and sends the payment proof there. Plans: Single Ad $2 / 1 Month, Membership Ads $5 / 3 Months. Every ad carries an expiry date and auto-deletes when its date ends. The seller's ID copy, ID number and email are admin-only and never shown publicly. The ad is saved as Pending Review and goes public only after the admin verifies the ID and confirms the fee payment received on WhatsApp. Sellers blocked after a proven scam complaint (by phone, email or ID number) are rejected.",
     request: object({
       title: string2().trim().min(3).max(120),
       category: string2().min(1).max(40),
@@ -9636,9 +9636,9 @@ var Actions = {
     async handler(ctx, args) {
       const plan = args.plan ?? "single";
       if (plan === "free") {
-        throw new Error("This plan is no longer available. Please choose a paid plan: Single Ad Rs. 600 / 1 Month or Membership Ads Rs. 1,500 / 3 Months.");
+        throw new Error("This plan is no longer available. Please choose a paid plan: Single Ad $2 / 1 Month or Membership Ads $5 / 3 Months.");
       } else if (!fee_confirmed_ok(args.fee_confirmed)) {
-        throw new Error("Ad fee not confirmed: please confirm the ad fee on WhatsApp with EtseMarket.Asia (Single Ad Rs. 600 / 1 Month, Membership Ads Rs. 1,500 / 3 Months) before your ad can go public.");
+        throw new Error("Ad fee not confirmed: please confirm the ad fee on WhatsApp with EtseMarket.Asia (Single Ad $2 / 1 Month, Membership Ads $5 / 3 Months) before your ad can go public.");
       }
       if (!Object.prototype.hasOwnProperty.call(CATEGORIES, args.category)) {
         throw new Error("Please choose one of the listed categories.");
@@ -10078,7 +10078,7 @@ var Actions = {
     }
   }),
   bookBanner: defineAction({
-    description: "Books a Top Banner Ad (Rs. 2,200 / 1 month). The link must start with https:// (advertisers without a website use a WhatsApp link instead). The banner goes live for 30 days only after admin approval.",
+    description: "Books a Top Banner Ad ($7.33 / 1 month). The link must start with https:// (advertisers without a website use a WhatsApp link instead). The banner goes live for 30 days only after admin approval.",
     request: object({
       name: string2().trim().min(2).max(120),
       link: string2().trim().min(8).max(500),
