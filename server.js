@@ -9515,7 +9515,7 @@ async function buildSitemapXml(db) {
   const rows = await db.select({ id: ads.id, createdAt: ads.createdAt }).from(ads).where(eq(ads.status, "published")).orderBy(asc(ads.id));
   for (const r of rows)
     add(SITE_URL + "/?view=detail&id=" + r.id, r.createdAt.toISOString().slice(0, 10));
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<!-- free ads, free classified ads, post free ads -->\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join("\n") + "\n</urlset>";
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<!-- free ads, free classified ads, post free ads, free ads Sri Lanka -->\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join("\n") + "\n</urlset>";
 }
 var Actions = {
   listAds: defineAction({
