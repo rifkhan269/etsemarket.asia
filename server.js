@@ -9498,7 +9498,7 @@ async function purgeExpired(db) {
   return rows.length;
 }
 const SITE_URL = "https://etsemarket.asia";
-const SITEMAP_CATEGORIES = ["medical", "vehicles", "cosmetics", "clothing", "craft", "mobile", "electronics", "classes", "bags", "footwear", "fashion", "property", "services", "business", "petshop", "wholesale"];
+const SITEMAP_CATEGORIES = ["medical", "vehicles", "cosmetics", "clothing", "craft", "mobile", "electronics", "classes", "bags", "footwear", "fashion", "property", "services", "business", "petshop", "wholesale", "hardware"];
 function escXml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -9639,7 +9639,7 @@ var Actions = {
       } else if (!fee_confirmed_ok(args.fee_confirmed)) {
         throw new Error("Ad fee not confirmed: please confirm the ad fee on WhatsApp with EtseMarket.Asia (Single Ad $1 / 3 Months) before your ad can go public.");
       }
-      if (![...Object.keys(CATEGORIES), "property", "services", "business", "petshop", "wholesale"].includes(args.category)) {
+      if (![...Object.keys(CATEGORIES), "property", "services", "business", "petshop", "wholesale", "hardware"].includes(args.category)) {
         throw new Error("Please choose one of the listed categories.");
       }
       const db = ctx.db();
