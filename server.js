@@ -9498,7 +9498,7 @@ async function purgeExpired(db) {
   return rows.length;
 }
 const SITE_URL = "https://etsemarket.asia";
-const SITEMAP_CATEGORIES = ["medical", "vehicles", "cosmetics", "clothing", "craft", "mobile", "electronics", "classes", "bags", "footwear", "fashion", "property", "services"];
+const SITEMAP_CATEGORIES = ["medical", "vehicles", "cosmetics", "clothing", "craft", "mobile", "electronics", "classes", "bags", "footwear", "fashion", "property", "services", "business"];
 function escXml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -9509,7 +9509,6 @@ async function buildSitemapXml(db) {
   add(SITE_URL + "/", today);
   add(SITE_URL + "/?view=post", today);
   add(SITE_URL + "/?view=contact", today);
-  add(SITE_URL + "/?view=banner", today);
   for (const c of SITEMAP_CATEGORIES)
     add(SITE_URL + "/?view=home&category=" + c, today);
   const rows = await db.select({ id: ads.id, createdAt: ads.createdAt }).from(ads).where(eq(ads.status, "published")).orderBy(asc(ads.id));
@@ -9618,7 +9617,7 @@ var Actions = {
         data_base64: string2().min(10).max(4000000),
         mime_type: string2().min(3).max(60)
       }),
-      condition: _enum(["New", "Used", "Rent", "Sale", "Service"]).default("Used"),
+      condition: _enum(["New", "Used", "Rent", "Sale", "Service", "Business"]).default("Used"),
       image_index: number2().int().min(1).max(3).default(1),
       photos: array(object({
         data_base64: string2().min(10).max(4000000),
@@ -9640,7 +9639,7 @@ var Actions = {
       } else if (!fee_confirmed_ok(args.fee_confirmed)) {
         throw new Error("Ad fee not confirmed: please confirm the ad fee on WhatsApp with EtseMarket.Asia (Single Ad $1 / 3 Months) before your ad can go public.");
       }
-      if (![...Object.keys(CATEGORIES), "property", "services"].includes(args.category)) {
+      if (![...Object.keys(CATEGORIES), "property", "services", "business"].includes(args.category)) {
         throw new Error("Please choose one of the listed categories.");
       }
       const db = ctx.db();
