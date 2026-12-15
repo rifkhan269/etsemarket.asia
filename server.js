@@ -9498,7 +9498,7 @@ async function purgeExpired(db) {
   return rows.length;
 }
 const SITE_URL = "https://etsemarket.asia";
-const SITEMAP_CATEGORIES = ["medical", "vehicles", "cosmetics", "clothing", "craft", "mobile", "electronics", "classes", "bags", "footwear", "fashion", "property", "services", "business"];
+const SITEMAP_CATEGORIES = ["medical", "vehicles", "cosmetics", "clothing", "craft", "mobile", "electronics", "classes", "bags", "footwear", "fashion", "property", "services", "business", "petshop", "wholesale"];
 function escXml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -9617,7 +9617,7 @@ var Actions = {
         data_base64: string2().min(10).max(4000000),
         mime_type: string2().min(3).max(60)
       }),
-      condition: _enum(["New", "Used", "Rent", "Sale", "Service", "Business"]).default("Used"),
+      condition: _enum(["New", "Used", "Rent", "Sale", "Service", "Business", "Pet", "Wholesale"]).default("Used"),
       image_index: number2().int().min(1).max(3).default(1),
       photos: array(object({
         data_base64: string2().min(10).max(4000000),
@@ -9639,7 +9639,7 @@ var Actions = {
       } else if (!fee_confirmed_ok(args.fee_confirmed)) {
         throw new Error("Ad fee not confirmed: please confirm the ad fee on WhatsApp with EtseMarket.Asia (Single Ad $1 / 3 Months) before your ad can go public.");
       }
-      if (![...Object.keys(CATEGORIES), "property", "services", "business"].includes(args.category)) {
+      if (![...Object.keys(CATEGORIES), "property", "services", "business", "petshop", "wholesale"].includes(args.category)) {
         throw new Error("Please choose one of the listed categories.");
       }
       const db = ctx.db();
