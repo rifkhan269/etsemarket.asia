@@ -9516,6 +9516,47 @@ async function buildSitemapXml(db) {
     add(SITE_URL + "/?view=detail&id=" + r.id, r.createdAt.toISOString().slice(0, 10));
   return '<?xml version="1.0" encoding="UTF-8"?>\n<!-- online ads, online advertising, ads Sri Lanka, Colombo ads, Ads Asia, South Asia ads, classified ads Sri Lanka -->\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join("\n") + "\n</urlset>";
 }
+
+var SITE_SETTING_DEFAULTS = {
+  siteName: "EtseMarket.Asia",
+  contactEmail: "infoetsemarket.asia@gmail.com",
+  whatsappNumber: "94725306238",
+  whatsappDisplay: "0094725306238",
+  feeText: "Single Ad $1 / 3 Months",
+  footerText: "EtseMarket.Asia is an advertising platform only \u2014 it does not sell or deliver products itself."
+};
+var siteSettingsShape = object({
+  siteName: string2().max(80),
+  contactEmail: string2().max(120),
+  whatsappNumber: string2().max(20),
+  whatsappDisplay: string2().max(24),
+  feeText: string2().max(120),
+  footerText: string2().max(300)
+});
+function ensureSiteSettingsTable() {
+  sqlite.exec("CREATE TABLE IF NOT EXISTS `site_settings` (`key` text PRIMARY KEY NOT NULL, `value` text NOT NULL)");
+}
+function readSiteSettings() {
+  ensureSiteSettingsTable();
+  const out = { ...SITE_SETTING_DEFAULTS };
+  const rows = sqlite.query("SELECT key, value FROM site_settings").all();
+  for (const r of rows) {
+    if (Object.prototype.hasOwnProperty.call(out, r.key) && typeof r.value === "string" && r.value.trim()) out[r.key] = r.value;
+  }
+  return out;
+}
+function writeSiteSettings(next) {
+  ensureSiteSettingsTable();
+  const stmt = sqlite.prepare("INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value");
+  for (const k of Object.keys(SITE_SETTING_DEFAULTS)) {
+    let v = String(next[k] ?? "").trim();
+    if (!v) continue;
+    if (k === "whatsappNumber") v = v.replace(/\D/g, "");
+    if (!v) continue;
+    stmt.run(k, v);
+  }
+  return readSiteSettings();
+}
 var Actions = {
   listAds: defineAction({
     description: "Lists published ads with optional search text, category, country and sort, paginated 20 per page, newest first by default.",
@@ -10282,6 +10323,23 @@ var Actions = {
       return { xml: await buildSitemapXml(db) };
     }
   }),
+  getSiteSettings: defineAction({
+    description: "Returns editable site text settings (site name, contact email, WhatsApp, fee text, footer text) with defaults.",
+    request: object({}),
+    response: object({ settings: siteSettingsShape }),
+    async handler() {
+      return { settings: readSiteSettings() };
+    }
+  }),
+  adminUpdateSiteSettings: defineAction({
+    description: "Admin only: saves editable site text settings shown across the site.",
+    request: object({ token: string2().max(120), settings: siteSettingsShape }),
+    response: object({ ok: boolean2(), settings: siteSettingsShape }),
+    async handler(_ctx, args) {
+      requireAdmin(args.token);
+      return { ok: true, settings: writeSiteSettings(args.settings) };
+    }
+  }),
   seedSampleAds: defineAction({
     description: "Seeds the original ad catalogue and tops every category up to 200 ads (2,200 total): exactly 15 core Sri Lanka ads per category in LKR (kept as the original catalogue), with the balance of each category made up of India, UK, USA, UAE, Canada and Australia ads in local currencies, each with a full description, condition and seller-responsibility shipping details. Idempotent: only adds the ads that are missing, trims any extra Sri Lanka top-up ads from an earlier seed mix back to the core 15 per category, and never touches user-posted ads. Also repairs the photo rotation of existing catalogue ads so each core product's ads rotate across that product's own distinct photos.",
     request: object({}),
@@ -10461,6 +10519,7 @@ if (!hasAds) {
     sqlite.exec(readFileSync(join(migDir, file), "utf8"));
   }
 }
+sqlite.exec("CREATE TABLE IF NOT EXISTS `site_settings` (`key` text PRIMARY KEY NOT NULL, `value` text NOT NULL)");
 sqlite.exec("CREATE TABLE IF NOT EXISTS `agent_applications` (`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL, `name` text DEFAULT '' NOT NULL, `country` text DEFAULT '' NOT NULL, `email` text DEFAULT '' NOT NULL, `message` text NOT NULL, `status` text DEFAULT 'new' NOT NULL, `created_at` integer NOT NULL)");
 var db = drizzle(sqlite, { schema: exports_schema });
 function safeBlobPath(key) {
@@ -10650,7 +10709,7 @@ var server = Bun.serve({
       return new Response(Bun.file(filePath), {
         headers: {
           "content-type": contentTypeFor(filePath),
-          "cache-control": filePath.endsWith("index.html") ? "no-cache" : "public, max-age=3600"
+          "cache-control": (filePath.endsWith("index.html") || filePath.endsWith("site-settings.html") || filePath.endsWith("site-settings.js")) ? "no-cache" : "public, max-age=3600"
         }
       });
     }
